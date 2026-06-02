@@ -20,3 +20,4 @@
 - Added task editing and drag-and-drop status changes across board columns.
 - Tightened drag-and-drop status handling and documented edit completion timestamp behavior.
 - Avoided timestamp changes for same-column tasks in mixed drag-and-drop payloads.
+- Added README documentation and completed final build/test verification.
