@@ -7,3 +7,4 @@
 - Added the white-blue UI style direction to the product design specification.
 - Added the implementation plan for the SwiftUI macOS task board app.
 - Initialized the SwiftPM macOS app skeleton with core models, app entry, and a smoke test.
+- Added validated task and project store operations for creating, editing, moving, and deleting records.
