@@ -126,4 +126,71 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(reloadedTask.visitLocation, "A座")
         XCTAssertEqual(reloadedTask.projectId, project.id)
     }
+
+    func testSaveAndLoadPreservesFractionalSeconds() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+        let plannedAt = Date(timeIntervalSince1970: 1_717_204_800.789)
+
+        let store = TaskStore(storageURL: fileURL)
+        _ = try store.addTask(title: "确认精确时间", kind: .normal, plannedAt: plannedAt)
+        try store.save()
+
+        let reloaded = try TaskStore.load(storageURL: fileURL)
+
+        let reloadedTask = try XCTUnwrap(reloaded.tasks.first)
+        XCTAssertEqual(reloadedTask.plannedAt, plannedAt)
+    }
+
+    func testMissingFileLoadThenSaveCreatesFileAndReloadsData() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let store = try TaskStore.load(storageURL: fileURL)
+        _ = try store.addTask(title: "首次保存", kind: .normal)
+        try store.save()
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+        let reloaded = try TaskStore.load(storageURL: fileURL)
+        XCTAssertEqual(reloaded.tasks.first?.title, "首次保存")
+    }
+
+    func testLoadRejectsTaskWithUnknownProjectId() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+        let taskId = UUID()
+        let unknownProjectId = UUID()
+        let snapshot = """
+        {
+          "projects" : [],
+          "tasks" : [
+            {
+              "completedAt" : null,
+              "createdAt" : "2026-06-02T10:00:00.123Z",
+              "id" : "\(taskId.uuidString)",
+              "kind" : "normal",
+              "note" : "",
+              "plannedAt" : null,
+              "projectId" : "\(unknownProjectId.uuidString)",
+              "status" : "todo",
+              "title" : "孤立任务",
+              "updatedAt" : "2026-06-02T10:00:00.123Z",
+              "visitLocation" : "",
+              "visitPerson" : ""
+            }
+          ]
+        }
+        """
+        try XCTUnwrap(snapshot.data(using: .utf8)).write(to: fileURL)
+
+        XCTAssertThrowsError(try TaskStore.load(storageURL: fileURL)) { error in
+            XCTAssertEqual(error as? TaskStoreError, .projectNotFound)
+        }
+    }
 }

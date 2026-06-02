@@ -44,7 +44,8 @@ public final class TaskStore: ObservableObject {
 
         let data = try Data(contentsOf: storageURL)
         let snapshot = try decoder().decode(Snapshot.self, from: data)
-        return TaskStore(tasks: snapshot.tasks, projects: snapshot.projects, storageURL: storageURL)
+        let validatedSnapshot = try validateAndNormalize(snapshot)
+        return TaskStore(tasks: validatedSnapshot.tasks, projects: validatedSnapshot.projects, storageURL: storageURL)
     }
 
     public func save() throws {
@@ -194,16 +195,72 @@ public final class TaskStore: ObservableObject {
         }
     }
 
-    private static func encoder() -> JSONEncoder {
+    private static func validateAndNormalize(_ snapshot: Snapshot) throws -> Snapshot {
+        for project in snapshot.projects {
+            let trimmedName = project.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedName.isEmpty else { throw TaskStoreError.emptyProjectName }
+        }
+
+        let projectIds = Set(snapshot.projects.map(\.id))
+        var normalizedTasks = snapshot.tasks
+        for index in normalizedTasks.indices {
+            let trimmedTitle = normalizedTasks[index].title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedTitle.isEmpty else { throw TaskStoreError.emptyTaskTitle }
+
+            if let projectId = normalizedTasks[index].projectId, !projectIds.contains(projectId) {
+                throw TaskStoreError.projectNotFound
+            }
+
+            if normalizedTasks[index].status == .done {
+                normalizedTasks[index].completedAt = normalizedTasks[index].completedAt ?? normalizedTasks[index].updatedAt
+            } else {
+                normalizedTasks[index].completedAt = nil
+            }
+        }
+
+        return Snapshot(tasks: normalizedTasks, projects: snapshot.projects)
+    }
+
+    private nonisolated static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(Self.iso8601WithFractionalSeconds().string(from: date))
+        }
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return encoder
     }
 
-    private static func decoder() -> JSONDecoder {
+    private nonisolated static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let value = try container.decode(String.self)
+            if let date = Self.iso8601WithFractionalSeconds().date(from: value) {
+                return date
+            }
+            if let date = Self.iso8601WithoutFractionalSeconds().date(from: value) {
+                return date
+            }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Expected an ISO-8601 date string."
+            )
+        }
         return decoder
+    }
+
+    private nonisolated static func iso8601WithFractionalSeconds() -> ISO8601DateFormatter {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return formatter
+    }
+
+    private nonisolated static func iso8601WithoutFractionalSeconds() -> ISO8601DateFormatter {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return formatter
     }
 }

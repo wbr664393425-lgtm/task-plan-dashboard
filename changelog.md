@@ -11,3 +11,4 @@
 - Tightened task store invariants for completion timestamps and project associations.
 - Added local JSON persistence for tasks and tracked projects.
 - Expanded persistence round-trip coverage for project and visit task fields.
+- Hardened JSON persistence with app startup loading, fractional date encoding, and snapshot validation.
