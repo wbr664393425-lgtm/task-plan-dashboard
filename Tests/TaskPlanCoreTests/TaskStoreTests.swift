@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import TaskPlanCore
 
@@ -31,6 +32,52 @@ final class TaskStoreTests: XCTestCase {
         let updated = try XCTUnwrap(store.tasks.first)
         XCTAssertEqual(updated.status, .done)
         XCTAssertNotNil(updated.completedAt)
+    }
+
+    func testMoveAlreadyDoneTaskToDonePreservesCompletedAt() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "复盘会议", kind: .normal)
+        try store.moveTask(task.id, to: .done)
+        let completedAt = try XCTUnwrap(store.tasks.first?.completedAt)
+
+        try store.moveTask(task.id, to: .done)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.completedAt, completedAt)
+    }
+
+    func testUpdateTaskPreservesCreatedAt() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "整理文档", kind: .normal)
+        let createdAt = task.createdAt
+        var edited = task
+        edited.title = "整理归档文档"
+        edited.createdAt = Date(timeIntervalSince1970: 0)
+
+        try store.updateTask(edited)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.title, "整理归档文档")
+        XCTAssertEqual(updated.createdAt, createdAt)
+    }
+
+    func testAddTaskRejectsUnknownProjectId() {
+        let store = TaskStore()
+
+        XCTAssertThrowsError(try store.addTask(title: "跟进项目", kind: .normal, projectId: UUID())) { error in
+            XCTAssertEqual(error as? TaskStoreError, .projectNotFound)
+        }
+    }
+
+    func testUpdateTaskRejectsUnknownProjectId() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "同步进度", kind: .normal)
+        var edited = task
+        edited.projectId = UUID()
+
+        XCTAssertThrowsError(try store.updateTask(edited)) { error in
+            XCTAssertEqual(error as? TaskStoreError, .projectNotFound)
+        }
     }
 
     func testAddProjectRejectsBlankName() {

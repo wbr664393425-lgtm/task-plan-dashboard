@@ -29,6 +29,7 @@ public final class TaskStore: ObservableObject {
     ) throws -> BoardTask {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else { throw TaskStoreError.emptyTaskTitle }
+        try validateProjectExists(projectId)
 
         let now = Date()
         let task = BoardTask(
@@ -50,10 +51,23 @@ public final class TaskStore: ObservableObject {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else {
             throw TaskStoreError.taskNotFound
         }
-        var updated = task
-        updated.title = updated.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !updated.title.isEmpty else { throw TaskStoreError.emptyTaskTitle }
-        updated.updatedAt = Date()
+        let trimmedTitle = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { throw TaskStoreError.emptyTaskTitle }
+        try validateProjectExists(task.projectId)
+
+        let now = Date()
+        let existing = tasks[index]
+        var updated = existing
+        updated.title = trimmedTitle
+        updated.kind = task.kind
+        updated.status = task.status
+        updated.plannedAt = task.plannedAt
+        updated.visitPerson = task.visitPerson
+        updated.visitLocation = task.visitLocation
+        updated.note = task.note
+        updated.projectId = task.projectId
+        updated.updatedAt = now
+        updated.completedAt = task.status == .done ? existing.completedAt ?? now : nil
         tasks[index] = updated
     }
 
@@ -61,9 +75,12 @@ public final class TaskStore: ObservableObject {
         guard let index = tasks.firstIndex(where: { $0.id == taskId }) else {
             throw TaskStoreError.taskNotFound
         }
+        let now = Date()
+        let wasDone = tasks[index].status == .done
+        let existingCompletedAt = tasks[index].completedAt
         tasks[index].status = status
-        tasks[index].updatedAt = Date()
-        tasks[index].completedAt = status == .done ? Date() : nil
+        tasks[index].updatedAt = now
+        tasks[index].completedAt = status == .done ? (wasDone ? existingCompletedAt : nil) ?? now : nil
     }
 
     public func deleteTask(_ taskId: UUID) throws {
@@ -128,5 +145,12 @@ public final class TaskStore: ObservableObject {
     public func projectName(for projectId: UUID?) -> String? {
         guard let projectId else { return nil }
         return projects.first { $0.id == projectId }?.name
+    }
+
+    private func validateProjectExists(_ projectId: UUID?) throws {
+        guard let projectId else { return }
+        guard projects.contains(where: { $0.id == projectId }) else {
+            throw TaskStoreError.projectNotFound
+        }
     }
 }
