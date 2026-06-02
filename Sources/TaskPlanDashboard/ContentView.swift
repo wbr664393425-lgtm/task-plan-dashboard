@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var selectedProjectId: UUID?
     @State private var errorMessage: String?
     @State private var isProjectPanelPresented = false
+    @State private var editingTask: BoardTask?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +33,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $isProjectPanelPresented) {
             ProjectPanelView()
+                .environmentObject(store)
+        }
+        .sheet(item: $editingTask) { task in
+            TaskEditorView(task: task)
                 .environmentObject(store)
         }
     }
@@ -171,6 +176,10 @@ struct ContentView: View {
                 VStack(spacing: 10) {
                     ForEach(tasks) { task in
                         TaskCardView(task: task, projectName: store.projectName(for: task.projectId))
+                            .onTapGesture(count: 2) {
+                                editingTask = task
+                            }
+                            .draggable(task.id.uuidString)
                             .contextMenu {
                                 ForEach(TaskStatus.allCases.filter { $0 != task.status }) { targetStatus in
                                     Button(moveActionTitle(for: targetStatus)) {
@@ -188,6 +197,9 @@ struct ContentView: View {
                 }
                 .padding(.top, 2)
             }
+        }
+        .dropDestination(for: String.self) { taskIds, _ in
+            moveDroppedTasks(taskIds, to: status)
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -232,6 +244,25 @@ struct ContentView: View {
         } catch {
             errorMessage = "任务状态保存失败，请稍后重试。"
         }
+    }
+
+    private func moveDroppedTasks(_ taskIds: [String], to status: TaskStatus) -> Bool {
+        let ids = taskIds.compactMap(UUID.init(uuidString:))
+        guard !ids.isEmpty else { return false }
+
+        do {
+            try store.performAndSave {
+                for id in ids {
+                    try store.moveTask(id, to: status)
+                }
+            }
+            return true
+        } catch TaskStoreError.taskNotFound {
+            errorMessage = "未找到拖拽的任务，状态更新失败。"
+        } catch {
+            errorMessage = "拖拽状态保存失败，请稍后重试。"
+        }
+        return false
     }
 
     private func delete(_ task: BoardTask) {
