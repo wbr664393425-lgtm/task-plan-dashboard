@@ -99,4 +99,24 @@ final class TaskStoreTests: XCTestCase {
         let updated = try XCTUnwrap(store.tasks.first { $0.id == task.id })
         XCTAssertNil(updated.projectId)
     }
+
+    func testSaveAndLoadRoundTrip() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let store = TaskStore(storageURL: fileURL)
+        let project = try store.addProject(name: "客户系统", localPath: "/tmp/customer")
+        _ = try store.addTask(title: "走访客户", kind: .visit, visitPerson: "王经理", visitLocation: "A座", projectId: project.id)
+        try store.save()
+
+        let reloaded = try TaskStore.load(storageURL: fileURL)
+
+        XCTAssertEqual(reloaded.projects.count, 1)
+        XCTAssertEqual(reloaded.tasks.count, 1)
+        XCTAssertEqual(reloaded.tasks.first?.kind, .visit)
+        XCTAssertEqual(reloaded.tasks.first?.visitPerson, "王经理")
+        XCTAssertEqual(reloaded.tasks.first?.projectId, project.id)
+    }
 }

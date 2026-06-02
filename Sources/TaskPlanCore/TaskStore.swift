@@ -11,10 +11,50 @@ public enum TaskStoreError: Error, Equatable, Sendable {
 public final class TaskStore: ObservableObject {
     @Published public private(set) var tasks: [BoardTask]
     @Published public private(set) var projects: [TrackedProject]
+    private let storageURL: URL?
 
-    public init(tasks: [BoardTask] = [], projects: [TrackedProject] = []) {
+    private struct Snapshot: Codable {
+        let tasks: [BoardTask]
+        let projects: [TrackedProject]
+    }
+
+    public convenience init(storageURL: URL) {
+        self.init(tasks: [], projects: [], storageURL: storageURL)
+    }
+
+    public init(tasks: [BoardTask] = [], projects: [TrackedProject] = [], storageURL: URL? = nil) {
         self.tasks = tasks
         self.projects = projects
+        self.storageURL = storageURL
+    }
+
+    public static func defaultStorageURL() throws -> URL {
+        let directory = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library", isDirectory: true)
+            .appendingPathComponent("Application Support", isDirectory: true)
+            .appendingPathComponent("TaskPlanDashboard", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("tasks").appendingPathExtension("json")
+    }
+
+    public static func load(storageURL: URL) throws -> TaskStore {
+        guard FileManager.default.fileExists(atPath: storageURL.path) else {
+            return TaskStore(storageURL: storageURL)
+        }
+
+        let data = try Data(contentsOf: storageURL)
+        let snapshot = try decoder().decode(Snapshot.self, from: data)
+        return TaskStore(tasks: snapshot.tasks, projects: snapshot.projects, storageURL: storageURL)
+    }
+
+    public func save() throws {
+        guard let storageURL else { return }
+
+        let directory = storageURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let snapshot = Snapshot(tasks: tasks, projects: projects)
+        let data = try Self.encoder().encode(snapshot)
+        try data.write(to: storageURL, options: .atomic)
     }
 
     @discardableResult
@@ -152,5 +192,18 @@ public final class TaskStore: ObservableObject {
         guard projects.contains(where: { $0.id == projectId }) else {
             throw TaskStoreError.projectNotFound
         }
+    }
+
+    private static func encoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+
+    private static func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }
 }

@@ -9,3 +9,4 @@
 - Initialized the SwiftPM macOS app skeleton with core models, app entry, and a smoke test.
 - Added validated task and project store operations for creating, editing, moving, and deleting records.
 - Tightened task store invariants for completion timestamps and project associations.
+- Added local JSON persistence for tasks and tracked projects.
