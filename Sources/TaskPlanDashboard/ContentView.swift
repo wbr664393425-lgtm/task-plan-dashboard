@@ -252,15 +252,15 @@ struct ContentView: View {
         let validIds = ids.compactMap { $0 }
         guard !validIds.isEmpty else { return false }
 
-        let hasStatusChange = validIds.contains { id in
+        let idsToMove = validIds.filter { id in
             guard let task = store.tasks.first(where: { $0.id == id }) else { return true }
             return task.status != status
         }
-        guard hasStatusChange else { return false }
+        guard !idsToMove.isEmpty else { return false }
 
         do {
             try store.performAndSave {
-                for id in validIds {
+                for id in idsToMove {
                     try store.moveTask(id, to: status)
                 }
             }

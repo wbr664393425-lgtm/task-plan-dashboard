@@ -19,3 +19,4 @@
 - Hardened project path opening to require valid folders and report Finder open failures.
 - Added task editing and drag-and-drop status changes across board columns.
 - Tightened drag-and-drop status handling and documented edit completion timestamp behavior.
+- Avoided timestamp changes for same-column tasks in mixed drag-and-drop payloads.
