@@ -7,7 +7,10 @@ struct TaskCardView: View {
 
     private var timeText: String? {
         guard let plannedAt = task.plannedAt else { return nil }
-        return plannedAt.formatted(date: .omitted, time: .shortened)
+        if Calendar.current.isDateInToday(plannedAt) {
+            return plannedAt.formatted(date: .omitted, time: .shortened)
+        }
+        return plannedAt.formatted(date: .abbreviated, time: .shortened)
     }
 
     var body: some View {

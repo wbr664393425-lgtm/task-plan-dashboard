@@ -74,6 +74,20 @@ public final class TaskStore: ObservableObject {
         try data.write(to: storageURL, options: .atomic)
     }
 
+    public func performAndSave(_ mutation: () throws -> Void) throws {
+        let previousTasks = tasks
+        let previousProjects = projects
+
+        do {
+            try mutation()
+            try save()
+        } catch {
+            tasks = previousTasks
+            projects = previousProjects
+            throw error
+        }
+    }
+
     @discardableResult
     public func addTask(
         title: String,

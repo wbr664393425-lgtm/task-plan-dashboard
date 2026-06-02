@@ -178,6 +178,38 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
+    func testPerformAndSaveRollsBackTaskMutationWhenSaveFails() throws {
+        let directoryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directoryURL) }
+
+        let store = TaskStore(storageURL: directoryURL)
+        let originalTask = try store.addTask(title: "保留任务", kind: .normal)
+
+        XCTAssertThrowsError(try store.performAndSave {
+            _ = try store.addTask(title: "应回滚任务", kind: .normal)
+        })
+
+        XCTAssertEqual(store.tasks.map(\.id), [originalTask.id])
+        XCTAssertEqual(store.tasks.first?.title, "保留任务")
+    }
+
+    func testPerformAndSaveRollsBackProjectMutationWhenSaveFails() throws {
+        let directoryURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directoryURL) }
+
+        let store = TaskStore(storageURL: directoryURL)
+
+        XCTAssertThrowsError(try store.performAndSave {
+            _ = try store.addProject(name: "应回滚项目", localPath: "/tmp/project")
+        })
+
+        XCTAssertTrue(store.projects.isEmpty)
+    }
+
     func testMissingFileLoadThenSaveCreatesFileAndReloadsData() throws {
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

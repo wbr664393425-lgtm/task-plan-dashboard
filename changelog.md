@@ -14,3 +14,4 @@
 - Hardened JSON persistence with app startup loading, fractional date encoding, and snapshot validation.
 - Fixed persistent startup fallback and high-precision ISO date round-tripping.
 - Built the white-blue main task board UI with quick entry, task cards, and context-menu status actions.
+- Added transactional save rollback for task mutations and clearer planned date display.

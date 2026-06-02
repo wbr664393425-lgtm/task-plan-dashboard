@@ -160,16 +160,10 @@ struct ContentView: View {
                     ForEach(tasks) { task in
                         TaskCardView(task: task, projectName: store.projectName(for: task.projectId))
                             .contextMenu {
-                                Button("移到待办") {
-                                    move(task, to: .todo)
-                                }
-
-                                Button("移到进行中") {
-                                    move(task, to: .inProgress)
-                                }
-
-                                Button("标记完成") {
-                                    move(task, to: .done)
+                                ForEach(TaskStatus.allCases.filter { $0 != task.status }) { targetStatus in
+                                    Button(moveActionTitle(for: targetStatus)) {
+                                        move(task, to: targetStatus)
+                                    }
                                 }
 
                                 Divider()
@@ -195,16 +189,17 @@ struct ContentView: View {
 
     private func addTask() {
         do {
-            _ = try store.addTask(
-                title: title,
-                kind: kind,
-                plannedAt: usesPlannedTime ? plannedAt : nil,
-                visitPerson: visitPerson,
-                visitLocation: visitLocation,
-                note: note,
-                projectId: selectedProjectId
-            )
-            try store.save()
+            try store.performAndSave {
+                _ = try store.addTask(
+                    title: title,
+                    kind: kind,
+                    plannedAt: usesPlannedTime ? plannedAt : nil,
+                    visitPerson: visitPerson,
+                    visitLocation: visitLocation,
+                    note: note,
+                    projectId: selectedProjectId
+                )
+            }
             resetEntryForm()
         } catch TaskStoreError.emptyTaskTitle {
             errorMessage = "任务标题不能为空，请填写后再添加。"
@@ -217,8 +212,9 @@ struct ContentView: View {
 
     private func move(_ task: BoardTask, to status: TaskStatus) {
         do {
-            try store.moveTask(task.id, to: status)
-            try store.save()
+            try store.performAndSave {
+                try store.moveTask(task.id, to: status)
+            }
         } catch TaskStoreError.taskNotFound {
             errorMessage = "未找到该任务，状态更新失败。"
         } catch {
@@ -228,12 +224,24 @@ struct ContentView: View {
 
     private func delete(_ task: BoardTask) {
         do {
-            try store.deleteTask(task.id)
-            try store.save()
+            try store.performAndSave {
+                try store.deleteTask(task.id)
+            }
         } catch TaskStoreError.taskNotFound {
             errorMessage = "未找到该任务，删除失败。"
         } catch {
             errorMessage = "任务删除保存失败，请稍后重试。"
+        }
+    }
+
+    private func moveActionTitle(for status: TaskStatus) -> String {
+        switch status {
+        case .todo:
+            "移到待办"
+        case .inProgress:
+            "移到进行中"
+        case .done:
+            "标记完成"
         }
     }
 
