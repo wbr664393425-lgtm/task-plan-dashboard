@@ -16,3 +16,4 @@
 - Built the white-blue main task board UI with quick entry, task cards, and context-menu status actions.
 - Added transactional save rollback for task mutations and clearer planned date display.
 - Added the tracked project panel with local folder selection, Finder opening, and task association support.
+- Hardened project path opening to require valid folders and report Finder open failures.

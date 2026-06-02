@@ -212,9 +212,12 @@ struct ProjectPanelView: View {
     }
 
     private func addProject() {
+        let trimmedLocalPath = localPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
         do {
             try store.performAndSave {
-                _ = try store.addProject(name: name, localPath: localPath, note: note)
+                _ = try store.addProject(name: name, localPath: trimmedLocalPath, note: trimmedNote)
             }
             resetForm()
         } catch TaskStoreError.emptyProjectName {
@@ -231,12 +234,17 @@ struct ProjectPanelView: View {
             return
         }
 
-        guard FileManager.default.fileExists(atPath: trimmedPath) else {
-            errorMessage = "本地路径不存在，请重新选择。"
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: trimmedPath, isDirectory: &isDirectory),
+              isDirectory.boolValue else {
+            errorMessage = "本地路径不存在或不是文件夹，请重新选择。"
             return
         }
 
-        NSWorkspace.shared.open(URL(fileURLWithPath: trimmedPath))
+        let didOpen = NSWorkspace.shared.open(URL(fileURLWithPath: trimmedPath, isDirectory: true))
+        if !didOpen {
+            errorMessage = "本地路径打开失败，请检查文件夹权限或重新选择。"
+        }
     }
 
     private func delete(_ project: TrackedProject) {
