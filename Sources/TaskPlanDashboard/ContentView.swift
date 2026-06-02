@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var note = ""
     @State private var selectedProjectId: UUID?
     @State private var errorMessage: String?
+    @State private var isProjectPanelPresented = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +29,10 @@ struct ContentView: View {
             }
         } message: {
             Text(errorMessage ?? "")
+        }
+        .sheet(isPresented: $isProjectPanelPresented) {
+            ProjectPanelView()
+                .environmentObject(store)
         }
     }
 
@@ -54,6 +59,13 @@ struct ContentView: View {
             }
 
             Spacer()
+
+            Button {
+                isProjectPanelPresented = true
+            } label: {
+                Label("项目", systemImage: "folder")
+            }
+            .buttonStyle(.bordered)
         }
         .padding(.horizontal, 22)
         .padding(.top, 20)
