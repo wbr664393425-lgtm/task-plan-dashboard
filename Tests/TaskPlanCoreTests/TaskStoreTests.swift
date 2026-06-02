@@ -46,6 +46,18 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(updated.completedAt, completedAt)
     }
 
+    func testMoveTaskToSameStatusPreservesUpdatedAt() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "保持待办", kind: .normal)
+        let updatedAt = task.updatedAt
+
+        try store.moveTask(task.id, to: .todo)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.status, .todo)
+        XCTAssertEqual(updated.updatedAt, updatedAt)
+    }
+
     func testUpdateTaskStatusToDoneSetsCompletedAt() throws {
         let store = TaskStore()
         let task = try store.addTask(title: "提交总结", kind: .normal)
@@ -187,24 +199,43 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(reloadedTask.plannedAt, plannedAt)
     }
 
-    func testPersistentStoreFactoryKeepsStorageURLWhenLoadFails() throws {
+    func testSaveOnMemoryOnlyStoreThrowsPersistenceUnavailable() throws {
+        let store = TaskStore()
+        _ = try store.addTask(title: "内存任务", kind: .normal)
+
+        XCTAssertThrowsError(try store.save()) { error in
+            XCTAssertEqual(error as? TaskStoreError, .persistenceUnavailable)
+        }
+    }
+
+    func testPersistentStoreFactoryUsesMemoryOnlyStoreWhenLoadFails() throws {
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("json")
         defer { try? FileManager.default.removeItem(at: fileURL) }
+        let invalidData = try XCTUnwrap("not json".data(using: .utf8))
+        try invalidData.write(to: fileURL)
 
         let store = TaskStore.makePersistent(
             defaultURL: { fileURL },
-            load: { _ in throw CocoaError(.fileReadCorruptFile) }
+            load: TaskStore.load(storageURL:)
         )
 
+        XCTAssertFalse(store.hasPersistentStorage)
+        XCTAssertEqual(
+            store.persistenceWarning,
+            "本地数据加载失败，当前为临时内存模式。为避免覆盖原数据，本次修改不会写入原数据文件。"
+        )
         _ = try store.addTask(title: "加载失败后保存", kind: .normal)
-        try store.save()
+        XCTAssertThrowsError(try store.save()) { error in
+            XCTAssertEqual(error as? TaskStoreError, .persistenceUnavailable)
+        }
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+        XCTAssertEqual(try Data(contentsOf: fileURL), invalidData)
     }
 
-    func testPersistentStoreFactoryFallsBackToMemoryWhenDefaultURLFails() throws {
+    func testPersistentStoreFactoryUsesMemoryOnlyStoreWhenDefaultURLFails() throws {
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("json")
@@ -215,8 +246,15 @@ final class TaskStoreTests: XCTestCase {
             load: { _ in TaskStore(storageURL: fileURL) }
         )
 
+        XCTAssertFalse(store.hasPersistentStorage)
+        XCTAssertEqual(
+            store.persistenceWarning,
+            "本地存储路径不可用，当前为临时内存模式。修改无法持久保存。"
+        )
         _ = try store.addTask(title: "默认路径失败", kind: .normal)
-        try store.save()
+        XCTAssertThrowsError(try store.save()) { error in
+            XCTAssertEqual(error as? TaskStoreError, .persistenceUnavailable)
+        }
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }

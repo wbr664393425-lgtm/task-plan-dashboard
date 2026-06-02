@@ -5,13 +5,19 @@ public enum TaskStoreError: Error, Equatable, Sendable {
     case emptyProjectName
     case taskNotFound
     case projectNotFound
+    case persistenceUnavailable
 }
 
 @MainActor
 public final class TaskStore: ObservableObject {
     @Published public private(set) var tasks: [BoardTask]
     @Published public private(set) var projects: [TrackedProject]
+    public let persistenceWarning: String?
     private let storageURL: URL?
+
+    public var hasPersistentStorage: Bool {
+        storageURL != nil
+    }
 
     private struct Snapshot: Codable {
         let tasks: [BoardTask]
@@ -22,10 +28,16 @@ public final class TaskStore: ObservableObject {
         self.init(tasks: [], projects: [], storageURL: storageURL)
     }
 
-    public init(tasks: [BoardTask] = [], projects: [TrackedProject] = [], storageURL: URL? = nil) {
+    public init(
+        tasks: [BoardTask] = [],
+        projects: [TrackedProject] = [],
+        storageURL: URL? = nil,
+        persistenceWarning: String? = nil
+    ) {
         self.tasks = tasks
         self.projects = projects
         self.storageURL = storageURL
+        self.persistenceWarning = persistenceWarning
     }
 
     public static func defaultStorageURL() throws -> URL {
@@ -57,15 +69,15 @@ public final class TaskStore: ObservableObject {
             do {
                 return try load(storageURL)
             } catch {
-                return TaskStore(storageURL: storageURL)
+                return TaskStore(persistenceWarning: loadFailureWarning)
             }
         } catch {
-            return TaskStore()
+            return TaskStore(persistenceWarning: defaultStorageUnavailableWarning)
         }
     }
 
     public func save() throws {
-        guard let storageURL else { return }
+        guard let storageURL else { throw TaskStoreError.persistenceUnavailable }
 
         let directory = storageURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -146,6 +158,7 @@ public final class TaskStore: ObservableObject {
         guard let index = tasks.firstIndex(where: { $0.id == taskId }) else {
             throw TaskStoreError.taskNotFound
         }
+        guard tasks[index].status != status else { return }
         let now = Date()
         let wasDone = tasks[index].status == .done
         let existingCompletedAt = tasks[index].completedAt
@@ -250,6 +263,9 @@ public final class TaskStore: ObservableObject {
 
         return Snapshot(tasks: normalizedTasks, projects: snapshot.projects)
     }
+
+    private static let loadFailureWarning = "本地数据加载失败，当前为临时内存模式。为避免覆盖原数据，本次修改不会写入原数据文件。"
+    private static let defaultStorageUnavailableWarning = "本地存储路径不可用，当前为临时内存模式。修改无法持久保存。"
 
     private nonisolated static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()

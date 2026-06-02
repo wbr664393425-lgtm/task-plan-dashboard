@@ -19,6 +19,9 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if let persistenceWarning = store.persistenceWarning {
+                persistenceWarningBand(persistenceWarning)
+            }
             quickEntry
             board
         }
@@ -143,6 +146,31 @@ struct ContentView: View {
         .padding(.bottom, 16)
     }
 
+    private func persistenceWarningBand(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.orange)
+
+            Text(message)
+                .font(.system(size: 13))
+                .foregroundStyle(Color(red: 0.40, green: 0.26, blue: 0.02))
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.orange.opacity(0.12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(Color.orange.opacity(0.28))
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 22)
+        .padding(.bottom, 12)
+    }
+
     private var board: some View {
         HStack(alignment: .top, spacing: 14) {
             ForEach(TaskStatus.allCases) { status in
@@ -229,6 +257,8 @@ struct ContentView: View {
             errorMessage = "任务标题不能为空，请填写后再添加。"
         } catch TaskStoreError.projectNotFound {
             errorMessage = "关联项目不存在，请重新选择项目。"
+        } catch TaskStoreError.persistenceUnavailable {
+            errorMessage = "本地存储不可用，任务未保存。请先检查本地数据文件或存储路径。"
         } catch {
             errorMessage = "任务保存失败，请稍后重试。"
         }
@@ -241,6 +271,8 @@ struct ContentView: View {
             }
         } catch TaskStoreError.taskNotFound {
             errorMessage = "未找到该任务，状态更新失败。"
+        } catch TaskStoreError.persistenceUnavailable {
+            errorMessage = "本地存储不可用，任务状态未保存。请先检查本地数据文件或存储路径。"
         } catch {
             errorMessage = "任务状态保存失败，请稍后重试。"
         }
@@ -267,6 +299,8 @@ struct ContentView: View {
             return true
         } catch TaskStoreError.taskNotFound {
             errorMessage = "未找到拖拽的任务，状态更新失败。"
+        } catch TaskStoreError.persistenceUnavailable {
+            errorMessage = "本地存储不可用，拖拽状态未保存。请先检查本地数据文件或存储路径。"
         } catch {
             errorMessage = "拖拽状态保存失败，请稍后重试。"
         }
@@ -280,6 +314,8 @@ struct ContentView: View {
             }
         } catch TaskStoreError.taskNotFound {
             errorMessage = "未找到该任务，删除失败。"
+        } catch TaskStoreError.persistenceUnavailable {
+            errorMessage = "本地存储不可用，任务未删除。请先检查本地数据文件或存储路径。"
         } catch {
             errorMessage = "任务删除保存失败，请稍后重试。"
         }
