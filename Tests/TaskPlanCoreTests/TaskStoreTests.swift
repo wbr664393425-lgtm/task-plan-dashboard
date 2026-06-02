@@ -127,12 +127,12 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(reloadedTask.projectId, project.id)
     }
 
-    func testSaveAndLoadPreservesFractionalSeconds() throws {
+    func testSaveAndLoadPreservesSubmillisecondFractionalSeconds() throws {
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("json")
         defer { try? FileManager.default.removeItem(at: fileURL) }
-        let plannedAt = Date(timeIntervalSince1970: 1_717_204_800.789)
+        let plannedAt = Date(timeIntervalSince1970: 1_717_204_800.789123)
 
         let store = TaskStore(storageURL: fileURL)
         _ = try store.addTask(title: "确认精确时间", kind: .normal, plannedAt: plannedAt)
@@ -142,6 +142,40 @@ final class TaskStoreTests: XCTestCase {
 
         let reloadedTask = try XCTUnwrap(reloaded.tasks.first)
         XCTAssertEqual(reloadedTask.plannedAt, plannedAt)
+    }
+
+    func testPersistentStoreFactoryKeepsStorageURLWhenLoadFails() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let store = TaskStore.makePersistent(
+            defaultURL: { fileURL },
+            load: { _ in throw CocoaError(.fileReadCorruptFile) }
+        )
+
+        _ = try store.addTask(title: "加载失败后保存", kind: .normal)
+        try store.save()
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+    }
+
+    func testPersistentStoreFactoryFallsBackToMemoryWhenDefaultURLFails() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        let store = TaskStore.makePersistent(
+            defaultURL: { throw CocoaError(.fileNoSuchFile) },
+            load: { _ in TaskStore(storageURL: fileURL) }
+        )
+
+        _ = try store.addTask(title: "默认路径失败", kind: .normal)
+        try store.save()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
     func testMissingFileLoadThenSaveCreatesFileAndReloadsData() throws {

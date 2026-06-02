@@ -6,13 +6,14 @@ struct TaskPlanDashboardApp: App {
     @StateObject private var store: TaskStore
 
     init() {
-        let loadedStore: TaskStore
-        do {
-            loadedStore = try TaskStore.load(storageURL: TaskStore.defaultStorageURL())
-        } catch {
-            loadedStore = TaskStore()
-        }
-        _store = StateObject(wrappedValue: loadedStore)
+        _store = StateObject(wrappedValue: Self.makeStore())
+    }
+
+    static func makeStore(
+        defaultURL: @MainActor () throws -> URL = TaskStore.defaultStorageURL,
+        load: @MainActor (URL) throws -> TaskStore = TaskStore.load(storageURL:)
+    ) -> TaskStore {
+        TaskStore.makePersistent(defaultURL: defaultURL, load: load)
     }
 
     var body: some Scene {

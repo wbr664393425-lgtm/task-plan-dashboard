@@ -48,6 +48,22 @@ public final class TaskStore: ObservableObject {
         return TaskStore(tasks: validatedSnapshot.tasks, projects: validatedSnapshot.projects, storageURL: storageURL)
     }
 
+    public static func makePersistent(
+        defaultURL: @MainActor () throws -> URL = defaultStorageURL,
+        load: @MainActor (URL) throws -> TaskStore = load(storageURL:)
+    ) -> TaskStore {
+        do {
+            let storageURL = try defaultURL()
+            do {
+                return try load(storageURL)
+            } catch {
+                return TaskStore(storageURL: storageURL)
+            }
+        } catch {
+            return TaskStore()
+        }
+    }
+
     public func save() throws {
         guard let storageURL else { return }
 
@@ -225,7 +241,7 @@ public final class TaskStore: ObservableObject {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(Self.iso8601WithFractionalSeconds().string(from: date))
+            try container.encode(Self.encodeISO8601UTC(date))
         }
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return encoder
@@ -236,10 +252,7 @@ public final class TaskStore: ObservableObject {
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let value = try container.decode(String.self)
-            if let date = Self.iso8601WithFractionalSeconds().date(from: value) {
-                return date
-            }
-            if let date = Self.iso8601WithoutFractionalSeconds().date(from: value) {
+            if let date = Self.decodeISO8601UTC(value) {
                 return date
             }
             throw DecodingError.dataCorruptedError(
@@ -250,17 +263,119 @@ public final class TaskStore: ObservableObject {
         return decoder
     }
 
-    private nonisolated static func iso8601WithFractionalSeconds() -> ISO8601DateFormatter {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        return formatter
+    private nonisolated static func encodeISO8601UTC(_ date: Date) -> String {
+        var wholeSeconds = floor(date.timeIntervalSince1970)
+        var nanoseconds = Int(((date.timeIntervalSince1970 - wholeSeconds) * 1_000_000_000).rounded())
+        if nanoseconds == 1_000_000_000 {
+            wholeSeconds += 1
+            nanoseconds = 0
+        }
+
+        let wholeDate = Date(timeIntervalSince1970: wholeSeconds)
+        let components = utcGregorianCalendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second],
+            from: wholeDate
+        )
+        let base = String(
+            format: "%04d-%02d-%02dT%02d:%02d:%02d",
+            components.year ?? 0,
+            components.month ?? 0,
+            components.day ?? 0,
+            components.hour ?? 0,
+            components.minute ?? 0,
+            components.second ?? 0
+        )
+
+        guard nanoseconds > 0 else { return "\(base)Z" }
+
+        var fractional = String(format: "%09d", nanoseconds)
+        while fractional.last == "0" {
+            fractional.removeLast()
+        }
+        return "\(base).\(fractional)Z"
     }
 
-    private nonisolated static func iso8601WithoutFractionalSeconds() -> ISO8601DateFormatter {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        return formatter
+    private nonisolated static func decodeISO8601UTC(_ value: String) -> Date? {
+        guard value.count >= 20,
+              value[value.index(value.startIndex, offsetBy: 4)] == "-",
+              value[value.index(value.startIndex, offsetBy: 7)] == "-",
+              value[value.index(value.startIndex, offsetBy: 10)] == "T",
+              value[value.index(value.startIndex, offsetBy: 13)] == ":",
+              value[value.index(value.startIndex, offsetBy: 16)] == ":",
+              value.last == "Z"
+        else {
+            return nil
+        }
+
+        let timestamp = String(value.dropLast())
+        let dateTimeParts = timestamp.split(separator: "T", omittingEmptySubsequences: false)
+        guard dateTimeParts.count == 2 else { return nil }
+
+        let dateParts = dateTimeParts[0].split(separator: "-", omittingEmptySubsequences: false)
+        guard dateParts.count == 3,
+              let year = Int(dateParts[0]),
+              let month = Int(dateParts[1]),
+              let day = Int(dateParts[2])
+        else {
+            return nil
+        }
+
+        let secondParts = dateTimeParts[1].split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard secondParts.count <= 2 else { return nil }
+
+        let timeParts = secondParts[0].split(separator: ":", omittingEmptySubsequences: false)
+        guard timeParts.count == 3,
+              let hour = Int(timeParts[0]),
+              let minute = Int(timeParts[1]),
+              let second = Int(timeParts[2])
+        else {
+            return nil
+        }
+
+        var fractionalSeconds = 0.0
+        if secondParts.count == 2 {
+            let fractional = secondParts[1]
+            guard (1...9).contains(fractional.count),
+                  fractional.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }),
+                  let parsedFraction = Double("0.\(fractional)")
+            else {
+                return nil
+            }
+            fractionalSeconds = parsedFraction
+        }
+
+        var components = DateComponents()
+        components.calendar = utcGregorianCalendar
+        components.timeZone = TimeZone(secondsFromGMT: 0)
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = hour
+        components.minute = minute
+        components.second = second
+
+        guard let baseDate = utcGregorianCalendar.date(from: components) else {
+            return nil
+        }
+        let resolved = utcGregorianCalendar.dateComponents(
+            [.year, .month, .day, .hour, .minute, .second],
+            from: baseDate
+        )
+        guard resolved.year == year,
+              resolved.month == month,
+              resolved.day == day,
+              resolved.hour == hour,
+              resolved.minute == minute,
+              resolved.second == second
+        else {
+            return nil
+        }
+        return baseDate.addingTimeInterval(fractionalSeconds)
+    }
+
+    private nonisolated static var utcGregorianCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        return calendar
     }
 }

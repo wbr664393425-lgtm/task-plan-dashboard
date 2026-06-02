@@ -12,3 +12,4 @@
 - Added local JSON persistence for tasks and tracked projects.
 - Expanded persistence round-trip coverage for project and visit task fields.
 - Hardened JSON persistence with app startup loading, fractional date encoding, and snapshot validation.
+- Fixed persistent startup fallback and high-precision ISO date round-tripping.
