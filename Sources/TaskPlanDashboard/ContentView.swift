@@ -247,12 +247,20 @@ struct ContentView: View {
     }
 
     private func moveDroppedTasks(_ taskIds: [String], to status: TaskStatus) -> Bool {
-        let ids = taskIds.compactMap(UUID.init(uuidString:))
-        guard !ids.isEmpty else { return false }
+        let ids = taskIds.map(UUID.init(uuidString:))
+        guard ids.allSatisfy({ $0 != nil }) else { return false }
+        let validIds = ids.compactMap { $0 }
+        guard !validIds.isEmpty else { return false }
+
+        let hasStatusChange = validIds.contains { id in
+            guard let task = store.tasks.first(where: { $0.id == id }) else { return true }
+            return task.status != status
+        }
+        guard hasStatusChange else { return false }
 
         do {
             try store.performAndSave {
-                for id in ids {
+                for id in validIds {
                     try store.moveTask(id, to: status)
                 }
             }

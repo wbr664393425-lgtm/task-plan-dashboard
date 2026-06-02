@@ -18,3 +18,4 @@
 - Added the tracked project panel with local folder selection, Finder opening, and task association support.
 - Hardened project path opening to require valid folders and report Finder open failures.
 - Added task editing and drag-and-drop status changes across board columns.
+- Tightened drag-and-drop status handling and documented edit completion timestamp behavior.

@@ -46,6 +46,49 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(updated.completedAt, completedAt)
     }
 
+    func testUpdateTaskStatusToDoneSetsCompletedAt() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "提交总结", kind: .normal)
+        var edited = task
+        edited.status = .done
+
+        try store.updateTask(edited)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.status, .done)
+        XCTAssertNotNil(updated.completedAt)
+    }
+
+    func testUpdateDoneTaskStillDonePreservesCompletedAt() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "归档材料", kind: .normal)
+        try store.moveTask(task.id, to: .done)
+        let completedAt = try XCTUnwrap(store.tasks.first?.completedAt)
+        var edited = try XCTUnwrap(store.tasks.first)
+        edited.title = "归档全部材料"
+        edited.status = .done
+
+        try store.updateTask(edited)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.status, .done)
+        XCTAssertEqual(updated.completedAt, completedAt)
+    }
+
+    func testUpdateDoneTaskToNonDoneClearsCompletedAt() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "复核报价", kind: .normal)
+        try store.moveTask(task.id, to: .done)
+        var edited = try XCTUnwrap(store.tasks.first)
+        edited.status = .inProgress
+
+        try store.updateTask(edited)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.status, .inProgress)
+        XCTAssertNil(updated.completedAt)
+    }
+
     func testUpdateTaskPreservesCreatedAt() throws {
         let store = TaskStore()
         let task = try store.addTask(title: "整理文档", kind: .normal)
