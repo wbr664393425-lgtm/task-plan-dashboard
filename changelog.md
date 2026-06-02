@@ -6,3 +6,4 @@
 - Added repository ignore rules for local brainstorm artifacts and macOS/Xcode generated files.
 - Added the white-blue UI style direction to the product design specification.
 - Added the implementation plan for the SwiftUI macOS task board app.
+- Initialized the SwiftPM macOS app skeleton with core models, app entry, and a smoke test.
