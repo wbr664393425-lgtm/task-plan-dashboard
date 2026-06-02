@@ -10,3 +10,4 @@
 - Added validated task and project store operations for creating, editing, moving, and deleting records.
 - Tightened task store invariants for completion timestamps and project associations.
 - Added local JSON persistence for tasks and tracked projects.
+- Expanded persistence round-trip coverage for project and visit task fields.

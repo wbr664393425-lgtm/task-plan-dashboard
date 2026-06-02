@@ -115,8 +115,15 @@ final class TaskStoreTests: XCTestCase {
 
         XCTAssertEqual(reloaded.projects.count, 1)
         XCTAssertEqual(reloaded.tasks.count, 1)
-        XCTAssertEqual(reloaded.tasks.first?.kind, .visit)
-        XCTAssertEqual(reloaded.tasks.first?.visitPerson, "王经理")
-        XCTAssertEqual(reloaded.tasks.first?.projectId, project.id)
+        let reloadedProject = try XCTUnwrap(reloaded.projects.first)
+        let reloadedTask = try XCTUnwrap(reloaded.tasks.first)
+        XCTAssertEqual(reloadedProject.id, project.id)
+        XCTAssertEqual(reloadedProject.name, "客户系统")
+        XCTAssertEqual(reloadedProject.localPath, "/tmp/customer")
+        XCTAssertEqual(reloadedTask.title, "走访客户")
+        XCTAssertEqual(reloadedTask.kind, .visit)
+        XCTAssertEqual(reloadedTask.visitPerson, "王经理")
+        XCTAssertEqual(reloadedTask.visitLocation, "A座")
+        XCTAssertEqual(reloadedTask.projectId, project.id)
     }
 }
