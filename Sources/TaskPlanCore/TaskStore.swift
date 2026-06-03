@@ -104,6 +104,7 @@ public final class TaskStore: ObservableObject {
     public func addTask(
         title: String,
         kind: TaskKind,
+        priority: TaskPriority = .medium,
         plannedAt: Date? = nil,
         visitPerson: String = "",
         visitLocation: String = "",
@@ -115,14 +116,17 @@ public final class TaskStore: ObservableObject {
         try validateProjectExists(projectId)
 
         let now = Date()
+        let nextIndex = (tasks.filter { $0.status == .todo }.map(\.sortIndex).max() ?? -1) + 1
         let task = BoardTask(
             title: trimmedTitle,
             kind: kind,
+            priority: priority,
             plannedAt: plannedAt,
             visitPerson: visitPerson,
             visitLocation: visitLocation,
             note: note,
             projectId: projectId,
+            sortIndex: nextIndex,
             createdAt: now,
             updatedAt: now
         )
@@ -144,6 +148,7 @@ public final class TaskStore: ObservableObject {
         updated.title = trimmedTitle
         updated.kind = task.kind
         updated.status = task.status
+        updated.priority = task.priority
         updated.plannedAt = task.plannedAt
         updated.visitPerson = task.visitPerson
         updated.visitLocation = task.visitLocation
@@ -162,7 +167,9 @@ public final class TaskStore: ObservableObject {
         let now = Date()
         let wasDone = tasks[index].status == .done
         let existingCompletedAt = tasks[index].completedAt
+        let nextIndex = (tasks.filter { $0.status == status }.map(\.sortIndex).max() ?? -1) + 1
         tasks[index].status = status
+        tasks[index].sortIndex = nextIndex
         tasks[index].updatedAt = now
         tasks[index].completedAt = status == .done ? (wasDone ? existingCompletedAt : nil) ?? now : nil
     }
@@ -217,13 +224,33 @@ public final class TaskStore: ObservableObject {
         tasks
             .filter { $0.status == status }
             .sorted { lhs, rhs in
-                switch (lhs.plannedAt, rhs.plannedAt) {
-                case let (left?, right?): left < right
-                case (_?, nil): true
-                case (nil, _?): false
-                case (nil, nil): lhs.createdAt > rhs.createdAt
+                if lhs.sortIndex != rhs.sortIndex {
+                    return lhs.sortIndex < rhs.sortIndex
                 }
+                if lhs.priority.sortWeight != rhs.priority.sortWeight {
+                    return lhs.priority.sortWeight < rhs.priority.sortWeight
+                }
+                return lhs.createdAt > rhs.createdAt
             }
+    }
+
+    public func reorderTask(_ taskId: UUID, toIndex targetIndex: Int, in status: TaskStatus) throws {
+        guard tasks.contains(where: { $0.id == taskId }) else {
+            throw TaskStoreError.taskNotFound
+        }
+        var columnTasks = tasks(in: status)
+        guard let fromIndex = columnTasks.firstIndex(where: { $0.id == taskId }) else {
+            throw TaskStoreError.taskNotFound
+        }
+        let task = columnTasks.remove(at: fromIndex)
+        let clampedTarget = min(targetIndex, columnTasks.count)
+        columnTasks.insert(task, at: clampedTarget)
+
+        for (newSortIndex, columnTask) in columnTasks.enumerated() {
+            if let globalIndex = tasks.firstIndex(where: { $0.id == columnTask.id }) {
+                tasks[globalIndex].sortIndex = newSortIndex
+            }
+        }
     }
 
     public func projectName(for projectId: UUID?) -> String? {

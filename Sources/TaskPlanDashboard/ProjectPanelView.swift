@@ -11,15 +11,21 @@ struct ProjectPanelView: View {
     @State private var note = ""
     @State private var errorMessage: String?
 
+    private let themeBg = Color(red: 0.97, green: 0.98, blue: 1.0)
+    private let cardBg = Color.white
+    private let columnBg = Color(red: 0.94, green: 0.965, blue: 0.995)
+    private let subtleBorder = Color.blue.opacity(0.08)
+    private let textPrimary = Color(white: 0.15)
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             header
             entryForm
             projectList
         }
-        .padding(22)
-        .frame(width: 760, height: 560)
-        .background(Color(red: 0.965, green: 0.980, blue: 1.0))
+        .padding(24)
+        .frame(width: 800, height: 600)
+        .background(themeBg)
         .alert("操作失败", isPresented: errorAlertBinding) {
             Button("知道了") {
                 errorMessage = nil
@@ -42,9 +48,10 @@ struct ProjectPanelView: View {
 
     private var header: some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("在跟项目")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundStyle(textPrimary)
 
                 Text("维护项目名称、本地路径和备注，任务可在主界面关联项目。")
                     .font(.system(size: 13))
@@ -61,7 +68,7 @@ struct ProjectPanelView: View {
 
     private var entryForm: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TextField("项目名称", text: $name)
                     .textFieldStyle(.roundedBorder)
 
@@ -73,7 +80,7 @@ struct ProjectPanelView: View {
                 }
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 TextField("备注", text: $note)
                     .textFieldStyle(.roundedBorder)
 
@@ -83,78 +90,82 @@ struct ProjectPanelView: View {
                 .buttonStyle(.borderedProminent)
             }
         }
-        .padding(14)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(16)
+        .background(cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.blue.opacity(0.14))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(subtleBorder, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 3)
+        .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
     }
 
     private var projectList: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("项目列表")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(textPrimary)
 
                 Spacer()
 
                 Text("\(store.projects.count)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.blue)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Color.white.opacity(0.75))
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .background(Color.blue.opacity(0.15))
+                    .clipShape(Capsule())
             }
 
             if store.projects.isEmpty {
                 emptyState
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 12) {
                         ForEach(store.projects) { project in
                             projectRow(project)
                         }
                     }
                     .padding(.top, 2)
+                    .padding(.bottom, 8)
                 }
             }
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(red: 0.925, green: 0.955, blue: 0.995))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .background(columnBg)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.blue.opacity(0.10))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(subtleBorder, lineWidth: 1)
         )
     }
 
     private var emptyState: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Image(systemName: "folder.badge.plus")
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(.blue.opacity(0.55))
+                .font(.system(size: 34, weight: .regular))
+                .foregroundStyle(Color.blue.opacity(0.6))
+                .padding(.bottom, 4)
 
             Text("暂无在跟项目")
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(textPrimary)
 
             Text("添加项目后可在任务录入时关联。")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func projectRow(_ project: TrackedProject) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(project.name)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color(red: 0.08, green: 0.16, blue: 0.28))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(textPrimary)
 
                 if project.localPath.isEmpty {
                     Text("未设置本地路径")
@@ -171,14 +182,15 @@ struct ProjectPanelView: View {
                 if !project.note.isEmpty {
                     Text(project.note)
                         .font(.system(size: 12))
-                        .foregroundStyle(Color(red: 0.16, green: 0.24, blue: 0.36))
+                        .foregroundStyle(Color(red: 0.3, green: 0.35, blue: 0.4))
                         .lineLimit(3)
+                        .padding(.top, 2)
                 }
             }
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 16)
 
-            VStack(spacing: 8) {
+            VStack(spacing: 10) {
                 Button("打开路径") {
                     openPath(for: project)
                 }
@@ -189,13 +201,14 @@ struct ProjectPanelView: View {
             }
             .fixedSize()
         }
-        .padding(12)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(14)
+        .background(cardBg)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.blue.opacity(0.12))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(subtleBorder, lineWidth: 1)
         )
+        .shadow(color: Color.black.opacity(0.02), radius: 4, x: 0, y: 1)
     }
 
     private func selectDirectory() {

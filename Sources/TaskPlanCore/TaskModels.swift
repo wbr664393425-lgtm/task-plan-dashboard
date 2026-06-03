@@ -30,6 +30,30 @@ public enum TaskKind: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 }
 
+public enum TaskPriority: String, CaseIterable, Codable, Identifiable, Sendable {
+    case high
+    case medium
+    case low
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .high: "高"
+        case .medium: "中"
+        case .low: "低"
+        }
+    }
+
+    public var sortWeight: Int {
+        switch self {
+        case .high: 0
+        case .medium: 1
+        case .low: 2
+        }
+    }
+}
+
 public struct TrackedProject: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
@@ -60,11 +84,13 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
     public var title: String
     public var kind: TaskKind
     public var status: TaskStatus
+    public var priority: TaskPriority
     public var plannedAt: Date?
     public var visitPerson: String
     public var visitLocation: String
     public var note: String
     public var projectId: UUID?
+    public var sortIndex: Int
     public var createdAt: Date
     public var updatedAt: Date
     public var completedAt: Date?
@@ -74,11 +100,13 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
         title: String,
         kind: TaskKind = .normal,
         status: TaskStatus = .todo,
+        priority: TaskPriority = .medium,
         plannedAt: Date? = nil,
         visitPerson: String = "",
         visitLocation: String = "",
         note: String = "",
         projectId: UUID? = nil,
+        sortIndex: Int = 0,
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         completedAt: Date? = nil
@@ -87,13 +115,33 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
         self.title = title
         self.kind = kind
         self.status = status
+        self.priority = priority
         self.plannedAt = plannedAt
         self.visitPerson = visitPerson
         self.visitLocation = visitLocation
         self.note = note
         self.projectId = projectId
+        self.sortIndex = sortIndex
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.completedAt = completedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        kind = try container.decode(TaskKind.self, forKey: .kind)
+        status = try container.decode(TaskStatus.self, forKey: .status)
+        priority = try container.decodeIfPresent(TaskPriority.self, forKey: .priority) ?? .medium
+        plannedAt = try container.decodeIfPresent(Date.self, forKey: .plannedAt)
+        visitPerson = try container.decode(String.self, forKey: .visitPerson)
+        visitLocation = try container.decode(String.self, forKey: .visitLocation)
+        note = try container.decode(String.self, forKey: .note)
+        projectId = try container.decodeIfPresent(UUID.self, forKey: .projectId)
+        sortIndex = try container.decodeIfPresent(Int.self, forKey: .sortIndex) ?? 0
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
     }
 }

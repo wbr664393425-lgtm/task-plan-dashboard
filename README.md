@@ -1,32 +1,39 @@
 # Task Plan Dashboard
 
-Task Plan Dashboard is a personal native macOS task board app for managing daily tasks, visit tasks, and tracked projects.
+A native macOS task board app built with SwiftUI for managing daily tasks, field-visit tasks, and tracked projects — featuring a Dynamic Island–style notch hover panel.
 
 ## Features
 
-- White-blue SwiftUI interface designed for a clean macOS desktop workflow.
-- Kanban board columns for `待办`, `进行中`, and `已完成`.
-- Quick task entry for capturing tasks without leaving the board.
-- Normal and visit task types for daily work and customer or field visits.
-- Tracked projects with local folder paths for connecting tasks to project workspaces.
-- Local JSON persistence for tasks and tracked projects.
-- Task editing for updating task details after creation.
-- Drag-and-drop status changes across board columns.
+- **Kanban board** with color-coded columns: `待办` (To-do), `进行中` (In Progress), `已完成` (Done).
+- **Quick task entry** for capturing tasks without leaving the board.
+- **Normal & visit task types** for daily work and customer/field visits.
+- **Task priority** (high / medium / low) with smart sorting.
+- **Drag & drop** across columns, plus in-column reordering.
+- **Tracked projects** with local folder paths; open a project in **Finder** or **Terminal** straight from a task card.
+- **Notch hover panel**: hover over the screen notch and a Dynamic Island–style panel pops out, showing unfinished tasks with one-click "complete".
+- **Task editing** for updating details after creation.
+- **Local JSON persistence** for tasks and tracked projects.
 
-## Development
+## Requirements
 
-Build the app:
+- macOS 14 (Sonoma) or later
+- Swift 6 toolchain (Xcode 16 / Swift 6)
+
+## Build & Run
 
 ```sh
 swift build
+swift run TaskPlanDashboard
 ```
 
-Run tests:
+## Test
 
 ```sh
 swift test
 ```
 
-## Environment Note
+## Project Structure
 
-On the current machine, `swift test` is blocked because the installed Command Line Tools setup lacks `XCTest`. A full Xcode toolchain or another XCTest-capable Swift setup is needed to run the test suite.
+- `Sources/TaskPlanCore` — data models and the persistent task store (platform-agnostic, fully unit-tested).
+- `Sources/TaskPlanDashboard` — the SwiftUI app: main board, task editor, project panel, and the notch hover panel.
+- `Tests/TaskPlanCoreTests` — unit tests for the core store.
