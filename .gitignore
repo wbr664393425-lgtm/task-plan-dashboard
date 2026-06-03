@@ -2,6 +2,10 @@
 .superpowers/
 DerivedData/
 .build/
+dist/
+packaging/AppIcon.iconset/
+packaging/AppIcon-1024.png
+packaging/AppIcon.icns
 *.xcuserstate
 *.xcworkspace/xcuserdata/
 *.xcodeproj/xcuserdata/
