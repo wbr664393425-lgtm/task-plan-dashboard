@@ -607,7 +607,7 @@ struct ContentView: View {
     }
 
     private var repeatRuleControl: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(TaskRepeatRule.allCases) { rule in
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -616,26 +616,29 @@ struct ContentView: View {
                 } label: {
                     Text(rule.displayName)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(repeatRule == rule ? .white : .secondary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
+                        .foregroundStyle(repeatRule == rule ? Color.blue : Color(white: 0.42))
+                        .frame(minWidth: 50)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(repeatRule == rule ? Color.blue.opacity(0.10) : Color.clear)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .stroke(repeatRule == rule ? Color.blue.opacity(0.24) : Color.clear, lineWidth: 1)
+                        )
                 }
                 .buttonStyle(.plain)
             }
         }
-        .background(
-            GeometryReader { geo in
-                let count = CGFloat(TaskRepeatRule.allCases.count)
-                let index = CGFloat(TaskRepeatRule.allCases.firstIndex(of: repeatRule) ?? 0)
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Color.blue)
-                    .frame(width: geo.size.width / count)
-                    .offset(x: index * geo.size.width / count)
-                    .animation(.easeInOut(duration: 0.2), value: repeatRule)
-            }
+        .padding(2)
+        .background(Color.blue.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(Color.blue.opacity(0.08), lineWidth: 1)
         )
-        .background(Color.gray.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .fixedSize()
     }
 

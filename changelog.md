@@ -29,3 +29,4 @@
 - Added the implementation plan for weekly and monthly recurring task options.
 - Added weekly and monthly repeat options to the task model, quick entry form, task editor, task cards, and notch hover panel.
 - Preserved compatibility with existing local JSON task files by defaulting missing repeat options to non-recurring.
+- Refined the quick-entry repeat option control to use a lighter macOS-style white-blue segmented treatment.
