@@ -26,3 +26,4 @@
 ## 2026-06-08
 
 - Added the design specification for weekly and monthly recurring task options.
+- Added the implementation plan for weekly and monthly recurring task options.
