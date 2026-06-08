@@ -54,6 +54,22 @@ public enum TaskPriority: String, CaseIterable, Codable, Identifiable, Sendable 
     }
 }
 
+public enum TaskRepeatRule: String, CaseIterable, Codable, Identifiable, Sendable {
+    case none
+    case weekly
+    case monthly
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .none: "不重复"
+        case .weekly: "每周"
+        case .monthly: "每月"
+        }
+    }
+}
+
 public struct TrackedProject: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
@@ -85,6 +101,7 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
     public var kind: TaskKind
     public var status: TaskStatus
     public var priority: TaskPriority
+    public var repeatRule: TaskRepeatRule
     public var plannedAt: Date?
     public var visitPerson: String
     public var visitLocation: String
@@ -101,6 +118,7 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
         kind: TaskKind = .normal,
         status: TaskStatus = .todo,
         priority: TaskPriority = .medium,
+        repeatRule: TaskRepeatRule = .none,
         plannedAt: Date? = nil,
         visitPerson: String = "",
         visitLocation: String = "",
@@ -116,6 +134,7 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
         self.kind = kind
         self.status = status
         self.priority = priority
+        self.repeatRule = repeatRule
         self.plannedAt = plannedAt
         self.visitPerson = visitPerson
         self.visitLocation = visitLocation
@@ -134,6 +153,7 @@ public struct BoardTask: Codable, Equatable, Identifiable, Sendable {
         kind = try container.decode(TaskKind.self, forKey: .kind)
         status = try container.decode(TaskStatus.self, forKey: .status)
         priority = try container.decodeIfPresent(TaskPriority.self, forKey: .priority) ?? .medium
+        repeatRule = try container.decodeIfPresent(TaskRepeatRule.self, forKey: .repeatRule) ?? .none
         plannedAt = try container.decodeIfPresent(Date.self, forKey: .plannedAt)
         visitPerson = try container.decode(String.self, forKey: .visitPerson)
         visitLocation = try container.decode(String.self, forKey: .visitLocation)

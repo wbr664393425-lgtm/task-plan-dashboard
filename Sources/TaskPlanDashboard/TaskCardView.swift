@@ -62,6 +62,16 @@ struct TaskCardView: View {
                             .clipShape(Capsule())
                     }
 
+                    if task.repeatRule != .none {
+                        Text(task.repeatRule.displayName)
+                            .font(.system(size: 10, weight: .bold))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .foregroundStyle(Color.blue)
+                            .background(Color.blue.opacity(0.1))
+                            .clipShape(Capsule())
+                    }
+
                     Text(task.kind.displayName)
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 7)

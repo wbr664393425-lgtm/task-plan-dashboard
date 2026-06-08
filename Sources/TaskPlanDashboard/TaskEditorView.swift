@@ -10,6 +10,7 @@ struct TaskEditorView: View {
     @State private var title: String
     @State private var kind: TaskKind
     @State private var priority: TaskPriority
+    @State private var repeatRule: TaskRepeatRule
     @State private var status: TaskStatus
     @State private var plannedAt: Date
     @State private var usesPlannedTime: Bool
@@ -28,6 +29,7 @@ struct TaskEditorView: View {
         _title = State(initialValue: task.title)
         _kind = State(initialValue: task.kind)
         _priority = State(initialValue: task.priority)
+        _repeatRule = State(initialValue: task.repeatRule)
         _status = State(initialValue: task.status)
         _plannedAt = State(initialValue: task.plannedAt ?? Date())
         _usesPlannedTime = State(initialValue: task.plannedAt != nil)
@@ -56,6 +58,13 @@ struct TaskEditorView: View {
                     Picker("优先级", selection: $priority) {
                         ForEach(TaskPriority.allCases) { p in
                             Text(p.displayName).tag(p)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("重复", selection: $repeatRule) {
+                        ForEach(TaskRepeatRule.allCases) { rule in
+                            Text(rule.displayName).tag(rule)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -163,6 +172,7 @@ struct TaskEditorView: View {
         task.title = title
         task.kind = kind
         task.priority = priority
+        task.repeatRule = repeatRule
         task.status = status
         task.plannedAt = usesPlannedTime ? plannedAt : nil
         task.visitPerson = kind == .visit ? visitPerson : ""

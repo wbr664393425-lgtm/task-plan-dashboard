@@ -8,6 +8,7 @@ A native macOS task board app built with SwiftUI for managing daily tasks, field
 - **Quick task entry** for capturing tasks without leaving the board.
 - **Normal & visit task types** for daily work and customer/field visits.
 - **Task priority** (high / medium / low) with smart sorting.
+- **Repeat options** for tasks that should be handled every week or every month.
 - **Drag & drop** across columns, plus in-column reordering.
 - **Tracked projects** with local folder paths; open a project in **Finder** or **Terminal** straight from a task card.
 - **Notch hover panel**: hover over the screen notch and a Dynamic Island–style panel pops out, showing unfinished tasks with one-click "complete".

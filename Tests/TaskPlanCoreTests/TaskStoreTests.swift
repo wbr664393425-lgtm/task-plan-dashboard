@@ -15,6 +15,18 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(store.tasks.count, 1)
     }
 
+    func testAddTaskStoresRepeatRule() throws {
+        let store = TaskStore()
+
+        let weeklyTask = try store.addTask(title: "每周复盘", kind: .normal, repeatRule: .weekly)
+        let monthlyTask = try store.addTask(title: "月度整理", kind: .normal, repeatRule: .monthly)
+
+        XCTAssertEqual(weeklyTask.repeatRule, .weekly)
+        XCTAssertEqual(monthlyTask.repeatRule, .monthly)
+        XCTAssertEqual(store.tasks.first { $0.id == weeklyTask.id }?.repeatRule, .weekly)
+        XCTAssertEqual(store.tasks.first { $0.id == monthlyTask.id }?.repeatRule, .monthly)
+    }
+
     func testAddTaskRejectsBlankTitle() {
         let store = TaskStore()
 
@@ -116,6 +128,18 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(updated.createdAt, createdAt)
     }
 
+    func testUpdateTaskCanChangeRepeatRule() throws {
+        let store = TaskStore()
+        let task = try store.addTask(title: "客户回访", kind: .visit, repeatRule: .weekly)
+        var edited = task
+        edited.repeatRule = .monthly
+
+        try store.updateTask(edited)
+
+        let updated = try XCTUnwrap(store.tasks.first)
+        XCTAssertEqual(updated.repeatRule, .monthly)
+    }
+
     func testAddTaskRejectsUnknownProjectId() {
         let store = TaskStore()
 
@@ -163,7 +187,14 @@ final class TaskStoreTests: XCTestCase {
 
         let store = TaskStore(storageURL: fileURL)
         let project = try store.addProject(name: "客户系统", localPath: "/tmp/customer")
-        _ = try store.addTask(title: "走访客户", kind: .visit, visitPerson: "王经理", visitLocation: "A座", projectId: project.id)
+        _ = try store.addTask(
+            title: "走访客户",
+            kind: .visit,
+            repeatRule: .monthly,
+            visitPerson: "王经理",
+            visitLocation: "A座",
+            projectId: project.id
+        )
         try store.save()
 
         let reloaded = try TaskStore.load(storageURL: fileURL)
@@ -180,6 +211,45 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(reloadedTask.visitPerson, "王经理")
         XCTAssertEqual(reloadedTask.visitLocation, "A座")
         XCTAssertEqual(reloadedTask.projectId, project.id)
+        XCTAssertEqual(reloadedTask.repeatRule, .monthly)
+    }
+
+    func testLoadDefaultsMissingRepeatRuleToNone() throws {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("json")
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+        let taskId = UUID()
+        let snapshot = """
+        {
+          "projects" : [],
+          "tasks" : [
+            {
+              "completedAt" : null,
+              "createdAt" : "2026-06-02T10:00:00.123Z",
+              "id" : "\(taskId.uuidString)",
+              "kind" : "normal",
+              "note" : "",
+              "plannedAt" : null,
+              "priority" : "high",
+              "sortIndex" : 0,
+              "projectId" : null,
+              "status" : "todo",
+              "title" : "旧数据任务",
+              "updatedAt" : "2026-06-02T10:00:00.123Z",
+              "visitLocation" : "",
+              "visitPerson" : ""
+            }
+          ]
+        }
+        """
+        try XCTUnwrap(snapshot.data(using: .utf8)).write(to: fileURL)
+
+        let reloaded = try TaskStore.load(storageURL: fileURL)
+
+        let task = try XCTUnwrap(reloaded.tasks.first)
+        XCTAssertEqual(task.id, taskId)
+        XCTAssertEqual(task.repeatRule, .none)
     }
 
     func testSaveAndLoadPreservesSubmillisecondFractionalSeconds() throws {

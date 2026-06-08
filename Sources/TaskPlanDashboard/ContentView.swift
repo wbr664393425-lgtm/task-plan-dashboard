@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var title = ""
     @State private var kind: TaskKind = .normal
     @State private var priority: TaskPriority = .medium
+    @State private var repeatRule: TaskRepeatRule = .none
     @State private var plannedAt = Date()
     @State private var usesPlannedTime = false
     @State private var visitPerson = ""
@@ -263,6 +264,8 @@ struct ContentView: View {
             }
 
             HStack(spacing: 12) {
+                repeatRuleControl
+
                 Menu {
                     Button {
                         selectedProjectId = nil
@@ -478,6 +481,7 @@ struct ContentView: View {
                         title: title,
                         kind: kind,
                         priority: priority,
+                        repeatRule: repeatRule,
                         plannedAt: usesPlannedTime ? plannedAt : nil,
                         visitPerson: visitPerson,
                         visitLocation: visitLocation,
@@ -584,6 +588,7 @@ struct ContentView: View {
         title = ""
         kind = .normal
         priority = .medium
+        repeatRule = .none
         usesPlannedTime = false
         plannedAt = Date()
         visitPerson = ""
@@ -599,6 +604,39 @@ struct ContentView: View {
         case .medium: .orange
         case .low: .blue
         }
+    }
+
+    private var repeatRuleControl: some View {
+        HStack(spacing: 0) {
+            ForEach(TaskRepeatRule.allCases) { rule in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        repeatRule = rule
+                    }
+                } label: {
+                    Text(rule.displayName)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(repeatRule == rule ? .white : .secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background(
+            GeometryReader { geo in
+                let count = CGFloat(TaskRepeatRule.allCases.count)
+                let index = CGFloat(TaskRepeatRule.allCases.firstIndex(of: repeatRule) ?? 0)
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.blue)
+                    .frame(width: geo.size.width / count)
+                    .offset(x: index * geo.size.width / count)
+                    .animation(.easeInOut(duration: 0.2), value: repeatRule)
+            }
+        )
+        .background(Color.gray.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .fixedSize()
     }
 
     private func statusAccent(_ status: TaskStatus) -> Color {

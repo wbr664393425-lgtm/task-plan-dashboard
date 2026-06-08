@@ -239,7 +239,7 @@ private struct NotchTaskRow: View {
     }
 
     private var hasSubInfo: Bool {
-        timeText != nil || projectName != nil
+        timeText != nil || projectName != nil || task.repeatRule != .none
     }
 
     var body: some View {
@@ -265,6 +265,9 @@ private struct NotchTaskRow: View {
                         }
                         if let projectName {
                             Label(projectName, systemImage: "folder")
+                        }
+                        if task.repeatRule != .none {
+                            Label(task.repeatRule.displayName, systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
                     .font(.system(size: 10.5, weight: .medium))

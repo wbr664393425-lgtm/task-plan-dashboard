@@ -105,6 +105,7 @@ public final class TaskStore: ObservableObject {
         title: String,
         kind: TaskKind,
         priority: TaskPriority = .medium,
+        repeatRule: TaskRepeatRule = .none,
         plannedAt: Date? = nil,
         visitPerson: String = "",
         visitLocation: String = "",
@@ -121,6 +122,7 @@ public final class TaskStore: ObservableObject {
             title: trimmedTitle,
             kind: kind,
             priority: priority,
+            repeatRule: repeatRule,
             plannedAt: plannedAt,
             visitPerson: visitPerson,
             visitLocation: visitLocation,
@@ -149,6 +151,7 @@ public final class TaskStore: ObservableObject {
         updated.kind = task.kind
         updated.status = task.status
         updated.priority = task.priority
+        updated.repeatRule = task.repeatRule
         updated.plannedAt = task.plannedAt
         updated.visitPerson = task.visitPerson
         updated.visitLocation = task.visitLocation
