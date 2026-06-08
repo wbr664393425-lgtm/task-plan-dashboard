@@ -22,3 +22,7 @@
 - Avoided timestamp changes for same-column tasks in mixed drag-and-drop payloads.
 - Added README documentation and completed final build/test verification.
 - Prevented persistence load failures from overwriting existing local data and surfaced storage warnings.
+
+## 2026-06-08
+
+- Added the design specification for weekly and monthly recurring task options.
