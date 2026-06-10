@@ -7,6 +7,7 @@ struct TaskCardView: View {
     let projectName: String?
     let projectPath: String?
     @State private var isHovered = false
+    @State private var errorMessage: String?
 
     private var hasValidPath: Bool {
         guard let projectPath, !projectPath.isEmpty else { return false }
@@ -175,12 +176,33 @@ struct TaskCardView: View {
         .onHover { hovering in
             isHovered = hovering
         }
+        .alert("操作失败", isPresented: errorAlertBinding) {
+            Button("知道了") {
+                errorMessage = nil
+            }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private var errorAlertBinding: Binding<Bool> {
+        Binding(
+            get: { errorMessage != nil },
+            set: { isPresented in
+                if !isPresented {
+                    errorMessage = nil
+                }
+            }
+        )
     }
 
     private func openInFinder() {
         guard let projectPath else { return }
         let url = URL(fileURLWithPath: projectPath, isDirectory: true)
-        NSWorkspace.shared.open(url)
+        let didOpen = NSWorkspace.shared.open(url)
+        if !didOpen {
+            errorMessage = "无法在访达中打开该路径，请检查路径是否存在。"
+        }
     }
 
     private func openInTerminal() {
@@ -188,6 +210,12 @@ struct TaskCardView: View {
         let url = URL(fileURLWithPath: projectPath, isDirectory: true)
         let config = NSWorkspace.OpenConfiguration()
         let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-        NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config)
+        NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config) { _, error in
+            if error != nil {
+                Task { @MainActor in
+                    errorMessage = "终端打开失败，请检查终端应用是否可用。"
+                }
+            }
+        }
     }
 }
