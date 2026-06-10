@@ -24,6 +24,7 @@ struct NotchBoardView: View {
     @ObservedObject var presentation: NotchPresentation
     @EnvironmentObject private var store: TaskStore
     var onOpenMainWindow: () -> Void = {}
+    @State private var errorMessage: String?
 
     private var inProgressTasks: [BoardTask] { store.tasks(in: .inProgress) }
     private var todoTasks: [BoardTask] { store.tasks(in: .todo) }
@@ -76,6 +77,24 @@ struct NotchBoardView: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: presentation.isExpanded)
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: presentation.visibleHeight)
         .environment(\.colorScheme, .dark)
+        .alert("操作失败", isPresented: errorAlertBinding) {
+            Button("知道了") {
+                errorMessage = nil
+            }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private var errorAlertBinding: Binding<Bool> {
+        Binding(
+            get: { errorMessage != nil },
+            set: { isPresented in
+                if !isPresented {
+                    errorMessage = nil
+                }
+            }
+        )
     }
 
     private var content: some View {
@@ -199,10 +218,18 @@ struct NotchBoardView: View {
     }
 
     private func complete(_ task: BoardTask) {
-        withAnimation(.easeInOut(duration: 0.25)) {
-            try? store.performAndSave {
-                try store.moveTask(task.id, to: .done)
+        do {
+            try withAnimation(.easeInOut(duration: 0.25)) {
+                try store.performAndSave {
+                    try store.moveTask(task.id, to: .done)
+                }
             }
+        } catch TaskStoreError.taskNotFound {
+            errorMessage = "未找到该任务，完成操作失败。"
+        } catch TaskStoreError.persistenceUnavailable {
+            errorMessage = "本地存储不可用，任务状态未保存。"
+        } catch {
+            errorMessage = "任务完成失败，请稍后重试。"
         }
     }
 

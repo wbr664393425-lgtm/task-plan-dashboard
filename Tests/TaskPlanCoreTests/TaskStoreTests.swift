@@ -292,9 +292,14 @@ final class TaskStoreTests: XCTestCase {
         )
 
         XCTAssertFalse(store.hasPersistentStorage)
-        XCTAssertEqual(
-            store.persistenceWarning,
-            "本地数据加载失败，当前为临时内存模式。为避免覆盖原数据，本次修改不会写入原数据文件。"
+        let warning = try XCTUnwrap(store.persistenceWarning)
+        XCTAssertTrue(
+            warning.hasPrefix(TaskStore.loadFailureWarningPrefix),
+            "Expected warning to start with load-failure prefix, got: \(warning)"
+        )
+        XCTAssertTrue(
+            warning.contains("原因："),
+            "Expected warning to include error reason"
         )
         _ = try store.addTask(title: "加载失败后保存", kind: .normal)
         XCTAssertThrowsError(try store.save()) { error in
@@ -317,9 +322,14 @@ final class TaskStoreTests: XCTestCase {
         )
 
         XCTAssertFalse(store.hasPersistentStorage)
-        XCTAssertEqual(
-            store.persistenceWarning,
-            "本地存储路径不可用，当前为临时内存模式。修改无法持久保存。"
+        let warning = try XCTUnwrap(store.persistenceWarning)
+        XCTAssertTrue(
+            warning.hasPrefix(TaskStore.defaultStorageUnavailableWarningPrefix),
+            "Expected warning to start with storage-unavailable prefix, got: \(warning)"
+        )
+        XCTAssertTrue(
+            warning.contains("原因："),
+            "Expected warning to include error reason"
         )
         _ = try store.addTask(title: "默认路径失败", kind: .normal)
         XCTAssertThrowsError(try store.save()) { error in

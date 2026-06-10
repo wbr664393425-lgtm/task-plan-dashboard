@@ -68,14 +68,23 @@ struct ContentView: View {
     }
 
     private func openInFinder(path: String) {
-        NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
+        let didOpen = NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
+        if !didOpen {
+            errorMessage = "无法在访达中打开该路径，请检查路径是否存在。"
+        }
     }
 
     private func openInTerminal(path: String) {
         let url = URL(fileURLWithPath: path, isDirectory: true)
         let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
         let config = NSWorkspace.OpenConfiguration()
-        NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config)
+        NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config) { _, error in
+            if error != nil {
+                Task { @MainActor in
+                    errorMessage = "终端打开失败，请检查终端应用是否可用。"
+                }
+            }
+        }
     }
 
     private var selectedProjectName: String {

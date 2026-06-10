@@ -69,10 +69,10 @@ public final class TaskStore: ObservableObject {
             do {
                 return try load(storageURL)
             } catch {
-                return TaskStore(persistenceWarning: loadFailureWarning)
+                return TaskStore(persistenceWarning: loadFailureWarning(error))
             }
         } catch {
-            return TaskStore(persistenceWarning: defaultStorageUnavailableWarning)
+            return TaskStore(persistenceWarning: defaultStorageUnavailableWarning(error))
         }
     }
 
@@ -294,8 +294,16 @@ public final class TaskStore: ObservableObject {
         return Snapshot(tasks: normalizedTasks, projects: snapshot.projects)
     }
 
-    private static let loadFailureWarning = "本地数据加载失败，当前为临时内存模式。为避免覆盖原数据，本次修改不会写入原数据文件。"
-    private static let defaultStorageUnavailableWarning = "本地存储路径不可用，当前为临时内存模式。修改无法持久保存。"
+    static let loadFailureWarningPrefix = "本地数据加载失败，当前为临时内存模式。为避免覆盖原数据，本次修改不会写入原数据文件。"
+    static let defaultStorageUnavailableWarningPrefix = "本地存储路径不可用，当前为临时内存模式。修改无法持久保存。"
+
+    private static func loadFailureWarning(_ error: any Error) -> String {
+        "\(loadFailureWarningPrefix)\n原因：\(error.localizedDescription)"
+    }
+
+    private static func defaultStorageUnavailableWarning(_ error: any Error) -> String {
+        "\(defaultStorageUnavailableWarningPrefix)\n原因：\(error.localizedDescription)"
+    }
 
     private nonisolated static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
