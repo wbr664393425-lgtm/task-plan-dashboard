@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 import TaskPlanCore
 
@@ -13,21 +12,9 @@ struct TaskCardView: View {
         return FileManager.default.fileExists(atPath: projectPath)
     }
 
-    private var timeText: String? {
-        guard let plannedAt = task.plannedAt else { return nil }
-        if Calendar.current.isDateInToday(plannedAt) {
-            return plannedAt.formatted(date: .omitted, time: .shortened)
-        }
-        return plannedAt.formatted(date: .abbreviated, time: .shortened)
-    }
+    private var timeText: String? { task.formattedPlannedTime }
 
-    private var priorityAccent: Color {
-        switch task.priority {
-        case .high: .red
-        case .medium: .orange
-        case .low: .blue
-        }
-    }
+    private var priorityAccent: Color { task.priority.accentColor }
 
     private var hasMetadata: Bool {
         timeText != nil
@@ -179,15 +166,11 @@ struct TaskCardView: View {
 
     private func openInFinder() {
         guard let projectPath else { return }
-        let url = URL(fileURLWithPath: projectPath, isDirectory: true)
-        NSWorkspace.shared.open(url)
+        WorkspaceActions.openInFinder(path: projectPath)
     }
 
     private func openInTerminal() {
         guard let projectPath else { return }
-        let url = URL(fileURLWithPath: projectPath, isDirectory: true)
-        let config = NSWorkspace.OpenConfiguration()
-        let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-        NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config)
+        WorkspaceActions.openInTerminal(path: projectPath)
     }
 }
