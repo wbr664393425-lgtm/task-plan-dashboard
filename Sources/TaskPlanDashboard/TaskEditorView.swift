@@ -21,8 +21,8 @@ struct TaskEditorView: View {
     @State private var errorMessage: String?
     @FocusState private var isTitleFocused: Bool
 
-    private let themeBg = Color(red: 0.97, green: 0.98, blue: 1.0)
-    private let textPrimary = Color(white: 0.15)
+    private let themeBg = Theme.background
+    private let textPrimary = Theme.textPrimary
 
     init(task: BoardTask) {
         originalTask = task
@@ -135,24 +135,7 @@ struct TaskEditorView: View {
                 isTitleFocused = true
             }
         }
-        .alert("操作失败", isPresented: errorAlertBinding) {
-            Button("知道了") {
-                errorMessage = nil
-            }
-        } message: {
-            Text(errorMessage ?? "")
-        }
-    }
-
-    private var errorAlertBinding: Binding<Bool> {
-        Binding(
-            get: { errorMessage != nil },
-            set: { isPresented in
-                if !isPresented {
-                    errorMessage = nil
-                }
-            }
-        )
+        .errorAlert($errorMessage)
     }
 
     private var header: some View {

@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 import TaskPlanCore
 
@@ -21,11 +20,11 @@ struct ContentView: View {
     @State private var isDatePickerPresented = false
     @FocusState private var isTitleFocused: Bool
 
-    private let themeBg = Color(red: 0.97, green: 0.98, blue: 1.0)
-    private let cardBg = Color.white
-    private let subtleBorder = Color.blue.opacity(0.08)
-    private let textPrimary = Color(white: 0.15)
-    private let textSecondary = Color(white: 0.45)
+    private let themeBg = Theme.background
+    private let cardBg = Theme.cardBackground
+    private let subtleBorder = Theme.subtleBorder
+    private let textPrimary = Theme.textPrimary
+    private let textSecondary = Theme.textSecondary
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,13 +42,7 @@ struct ContentView: View {
                 isTitleFocused = true
             }
         }
-        .alert("操作失败", isPresented: errorAlertBinding) {
-            Button("知道了") {
-                errorMessage = nil
-            }
-        } message: {
-            Text(errorMessage ?? "")
-        }
+        .errorAlert($errorMessage)
         .sheet(isPresented: $isProjectPanelPresented) {
             ProjectPanelView()
                 .environmentObject(store)
@@ -68,14 +61,11 @@ struct ContentView: View {
     }
 
     private func openInFinder(path: String) {
-        NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
+        WorkspaceActions.openInFinder(path: path)
     }
 
     private func openInTerminal(path: String) {
-        let url = URL(fileURLWithPath: path, isDirectory: true)
-        let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-        let config = NSWorkspace.OpenConfiguration()
-        NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config)
+        WorkspaceActions.openInTerminal(path: path)
     }
 
     private var selectedProjectName: String {
@@ -84,17 +74,6 @@ struct ContentView: View {
             return "关联项目"
         }
         return project.name
-    }
-
-    private var errorAlertBinding: Binding<Bool> {
-        Binding(
-            get: { errorMessage != nil },
-            set: { isPresented in
-                if !isPresented {
-                    errorMessage = nil
-                }
-            }
-        )
     }
 
     private var header: some View {
@@ -599,11 +578,7 @@ struct ContentView: View {
     }
 
     private func priorityColor(_ p: TaskPriority) -> Color {
-        switch p {
-        case .high: .red
-        case .medium: .orange
-        case .low: .blue
-        }
+        p.accentColor
     }
 
     private var repeatRuleControl: some View {

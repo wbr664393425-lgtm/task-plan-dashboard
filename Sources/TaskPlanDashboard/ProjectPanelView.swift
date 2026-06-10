@@ -11,11 +11,11 @@ struct ProjectPanelView: View {
     @State private var note = ""
     @State private var errorMessage: String?
 
-    private let themeBg = Color(red: 0.97, green: 0.98, blue: 1.0)
-    private let cardBg = Color.white
+    private let themeBg = Theme.background
+    private let cardBg = Theme.cardBackground
     private let columnBg = Color(red: 0.94, green: 0.965, blue: 0.995)
-    private let subtleBorder = Color.blue.opacity(0.08)
-    private let textPrimary = Color(white: 0.15)
+    private let subtleBorder = Theme.subtleBorder
+    private let textPrimary = Theme.textPrimary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -26,24 +26,7 @@ struct ProjectPanelView: View {
         .padding(24)
         .frame(width: 800, height: 600)
         .background(themeBg)
-        .alert("操作失败", isPresented: errorAlertBinding) {
-            Button("知道了") {
-                errorMessage = nil
-            }
-        } message: {
-            Text(errorMessage ?? "")
-        }
-    }
-
-    private var errorAlertBinding: Binding<Bool> {
-        Binding(
-            get: { errorMessage != nil },
-            set: { isPresented in
-                if !isPresented {
-                    errorMessage = nil
-                }
-            }
-        )
+        .errorAlert($errorMessage)
     }
 
     private var header: some View {
