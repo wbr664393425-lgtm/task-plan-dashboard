@@ -68,11 +68,21 @@ struct ContentView: View {
     }
 
     private func openInFinder(path: String) {
-        NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        var isDir: ObjCBool = false
+        guard !trimmed.isEmpty,
+              FileManager.default.fileExists(atPath: trimmed, isDirectory: &isDir),
+              isDir.boolValue else { return }
+        NSWorkspace.shared.open(URL(fileURLWithPath: trimmed, isDirectory: true))
     }
 
     private func openInTerminal(path: String) {
-        let url = URL(fileURLWithPath: path, isDirectory: true)
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        var isDir: ObjCBool = false
+        guard !trimmed.isEmpty,
+              FileManager.default.fileExists(atPath: trimmed, isDirectory: &isDir),
+              isDir.boolValue else { return }
+        let url = URL(fileURLWithPath: trimmed, isDirectory: true)
         let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
         let config = NSWorkspace.OpenConfiguration()
         NSWorkspace.shared.open([url], withApplicationAt: terminalURL, configuration: config)

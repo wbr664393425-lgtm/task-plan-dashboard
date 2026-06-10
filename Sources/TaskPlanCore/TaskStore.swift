@@ -45,7 +45,11 @@ public final class TaskStore: ObservableObject {
             .appendingPathComponent("Library", isDirectory: true)
             .appendingPathComponent("Application Support", isDirectory: true)
             .appendingPathComponent("TaskPlanDashboard", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
         return directory.appendingPathComponent("tasks").appendingPathExtension("json")
     }
 
@@ -84,6 +88,10 @@ public final class TaskStore: ObservableObject {
         let snapshot = Snapshot(tasks: tasks, projects: projects)
         let data = try Self.encoder().encode(snapshot)
         try data.write(to: storageURL, options: .atomic)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o600],
+            ofItemAtPath: storageURL.path
+        )
     }
 
     public func performAndSave(_ mutation: () throws -> Void) throws {
